@@ -1,0 +1,38 @@
+{
+  "name": "Selkies Proxy",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "secrets": {
+    "SELKIES_PASSWORD": {
+      "description": "Optional password to enable HTTP Basic Auth on Selkies Proxy."
+    },
+    "SELKIES_USER": {
+      "description": "Optional username for HTTP Basic Auth (defaults to admin)."
+    },
+    "CLOUDFLARE_TURN_TOKEN_ID": {
+      "description": "Optional Cloudflare TURN Token ID for low-latency WebRTC."
+    },
+    "CLOUDFLARE_TURN_API_TOKEN": {
+      "description": "Optional Cloudflare TURN API Token paired with CLOUDFLARE_TURN_TOKEN_ID."
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-selkies.sh",
+  "forwardPorts": [3001],
+  "portsAttributes": {
+    "3001": {
+      "label": "Selkies Proxy",
+      "onAutoForward": "openBrowser",
+      "protocol": "http"
+    }
+  }
+}
