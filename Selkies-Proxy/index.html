@@ -143,7 +143,7 @@
   .progress-track { margin-top: 10px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; display: none; }
   .progress-track.active { display: block; }
   .progress-fill { height: 100%; width: 15%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-3)); transition: width 0.4s ease; }
-  .section-title { margin: 18px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; justify-content: space-between; }
+  .section-title { margin: 16px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; justify-content: space-between; }
   .pills { display: flex; flex-wrap: wrap; gap: 7px; }
   .pill {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
@@ -261,9 +261,20 @@
       </div>
       <div class="pills" id="quickPills"></div>
 
+      <div class="section-title">
+        <span>Browser Fix Bookmarklets</span>
+        <span style="text-transform:none;letter-spacing:0;">Save to local bookmarks bar</span>
+      </div>
+      <div class="pills">
+        <button class="pill" id="copyTouchLightBtn" type="button"><span>Touch Left Only</span><span class="badge">Copy</span></button>
+        <button class="pill" id="copyTouchStrictBtn" type="button"><span>Strict Touch Fix</span><span class="badge">Copy</span></button>
+        <button class="pill" id="copyGameLockBtn" type="button"><span>Game + Alt+Tab Lock</span><span class="badge">Copy</span></button>
+      </div>
+
       <div class="tips">
         <strong>Controls inside Selkies Proxy:</strong> Press <strong>Ctrl+Shift+X</strong> for <strong>Gaming Mode</strong>
-        (locks mouse + Alt+Tab/Ctrl+Tab in Chromium), <strong>Esc ×3</strong> to unlock, and <strong>Ctrl+Shift+M</strong>
+        (fullscreen + pointer &amp; keyboard lock; hold <strong>Esc</strong> 2s to exit),
+        <strong>Ctrl+Shift+Left Click</strong> for windowed mouse lock, and <strong>Ctrl+Shift+M</strong>
         to open the menu (toggle <strong>Turbo Mode</strong> or install/launch apps under <strong>Apps</strong>).
       </div>
     </section>
@@ -335,6 +346,12 @@
   </aside>
 
 <script>
+const TOUCH_LIGHT_BOOKMARKLET = `javascript:(()=>{if(window.__spTouchFix){alert("Touch fix already active");return}window.__spTouchFix=true;let lastTouch=0;const onC=e=>e.target&&e.target.closest&&e.target.closest("canvas");const kill=e=>{e.preventDefault();e.stopImmediatePropagation()};document.addEventListener("touchstart",()=>{lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("contextmenu",e=>{if(onC(e)&&Date.now()-lastTouch<2000)kill(e)},{capture:true});const killRight=e=>{if(!onC(e))return;const isTouch=e.pointerType==="touch"||Date.now()-lastTouch<2000;if(isTouch&&(e.button===2||e.which===3||e.type==="auxclick"))kill(e)};["pointerdown","pointerup","mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,killRight,{capture:true}));alert("Touch right-click guard active on the stream!")})();`;
+
+const TOUCH_STRICT_BOOKMARKLET = `javascript:(()=>{if(window.__spStrictTouch){alert("Strict touch fix already active");return}window.__spStrictTouch=true;let activeId=null,target=null,lastX=0,lastY=0,lastTouch=0;const onC=e=>e.target&&e.target.closest&&e.target.closest("canvas");const kill=e=>{e.preventDefault();e.stopImmediatePropagation()};const emit=(el,type,x,y,btn,btns)=>{if(!el)return;el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,button:btn,buttons:btns,pointerId:1,pointerType:"mouse",isPrimary:true}))};const drop=()=>{if(activeId!==null){emit(target,"pointerup",lastX,lastY,0,0);activeId=null;target=null}};document.addEventListener("pointerdown",e=>{if(!e.isTrusted||e.pointerType!=="touch"||!onC(e))return;lastTouch=Date.now();if(e.button===2){kill(e);return}if(e.isPrimary&&activeId===null){activeId=e.pointerId;target=e.target;lastX=e.clientX;lastY=e.clientY;kill(e);emit(target,"pointerdown",lastX,lastY,0,1)}},{capture:true,passive:false});document.addEventListener("pointermove",e=>{if(!e.isTrusted||e.pointerType!=="touch"||e.pointerId!==activeId)return;lastTouch=Date.now();lastX=e.clientX;lastY=e.clientY;kill(e);emit(target,"pointermove",lastX,lastY,-1,1)},{capture:true,passive:false});const endP=e=>{if(!e.isTrusted||e.pointerType!=="touch"||e.pointerId!==activeId)return;lastTouch=Date.now();lastX=e.clientX;lastY=e.clientY;kill(e);const t=target;activeId=null;target=null;emit(t,"pointerup",lastX,lastY,0,0)};document.addEventListener("pointerup",endP,{capture:true,passive:false});document.addEventListener("pointercancel",endP,{capture:true,passive:false});document.addEventListener("touchstart",e=>{if(!onC(e))return;lastTouch=Date.now();if(e.touches.length===1)kill(e);else drop()},{capture:true,passive:false});document.addEventListener("touchmove",e=>{if(onC(e)&&e.touches.length===1)kill(e)},{capture:true,passive:false});const endT=e=>{if(onC(e)&&e.touches.length===0)kill(e)};document.addEventListener("touchend",endT,{capture:true,passive:false});document.addEventListener("touchcancel",endT,{capture:true,passive:false});document.addEventListener("contextmenu",e=>{if(onC(e)&&Date.now()-lastTouch<2000)kill(e)},{capture:true});["mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,e=>{if(onC(e)&&Date.now()-lastTouch<2000&&(e.button===2||e.which===3||e.type==="auxclick"))kill(e)},{capture:true}));alert("Strict touch fix active: left-click only!")})();`;
+
+const GAME_LOCK_BOOKMARKLET = `javascript:(async()=>{const c=document.querySelector("canvas");if(!c){alert("No stream canvas found.");return}const lock=async()=>{try{await c.requestPointerLock({unadjustedMovement:true})}catch{try{await c.requestPointerLock()}catch(e){alert("Pointer lock blocked: "+e.message)}}};if(!document.fullscreenElement){try{await document.documentElement.requestFullscreen()}catch{}}if(navigator.keyboard&&navigator.keyboard.lock){try{await navigator.keyboard.lock()}catch{}}await lock();c.addEventListener("click",()=>{if(!document.pointerLockElement)lock()},{once:true})})();`;
+
 const THEMES = {
   prism:  { name: "Cyber Prism",    bg: "#070a12", accent: "#00e5ff", accent2: "#a855f7", accent3: "#10f5a8" },
   arcade: { name: "Crimson Arcade", bg: "#0d070c", accent: "#fb7185", accent2: "#f59e0b", accent3: "#38bdf8" },
@@ -361,7 +378,7 @@ const DEFAULTS = {
   ]
 };
 
-const STORAGE_KEY = "selkies_proxy_cfg_v2";
+const STORAGE_KEY = "selkies_proxy_cfg_v3";
 let cfg = loadConfig();
 let countdownTimer = null;
 const el = id => document.getElementById(id);
@@ -430,27 +447,7 @@ function renderThemes() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "theme-chip" + (cfg.theme === key ? " active" : "");
-    b.innerHTML = `<span class="swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent2})"></span><span>${t.name}</span>`;
-    b.onclick = () => {
-      cfg.theme = key;
-      cfg.accent = t.accent;
-      el("cfgAccent").value = t.accent;
-      saveConfig();
-      applyThemeAndText();
-      renderThemes();
-    };
-    grid.appendChild(b);
-  });
-}
-
-function renderPills() {
-  const wrap = el("quickPills");
-  wrap.innerHTML = "";
-  cfg.shortcuts.forEach(s => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "pill";
-    b.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="badge">Copy</span>`;
+    b.innerHTML = `<span class="swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent2})"></span><span>${t.name}</span>`; b.onclick = () => { cfg.theme = key; cfg.accent = t.accent; el("cfgAccent").value = t.accent; saveConfig(); applyThemeAndText(); renderThemes(); }; grid.appendChild(b); }); }  function renderPills() { const wrap = el("quickPills"); wrap.innerHTML = ""; cfg.shortcuts.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="badge">Copy</span>`;
     b.onclick = async () => {
       try {
         await navigator.clipboard.writeText(s.url);
@@ -469,38 +466,15 @@ function renderShortcutList() {
   cfg.shortcuts.forEach((s, idx) => {
     const row = document.createElement("div");
     row.className = "shortcut-item";
-    row.innerHTML = `<span><strong>${escapeHtml(s.name)}</strong> · ${escapeHtml(s.url)}</span>`;
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "del-btn";
-    del.textContent = "✕";
-    del.onclick = () => {
-      cfg.shortcuts.splice(idx, 1);
-      saveConfig();
-      renderShortcutList();
-      renderPills();
-    };
-    row.appendChild(del);
-    list.appendChild(row);
-  });
-}
-
-function setStatus(msg, mode = "idle", progress = null) {
-  const txt = el("statusText");
-  const dot = el("statusDot");
-  txt.textContent = msg;
-  txt.className = mode === "err" ? "err-text" : "";
-  dot.className = "dot" + (mode === "ok" ? " ok" : mode === "busy" ? " busy" : mode === "err" ? " err" : "");
-
-  const track = el("progressTrack");
-  const fill = el("progressFill");
-  if (progress !== null) {
-    track.classList.add("active");
-    fill.style.width = progress + "%";
-  } else {
-    track.classList.remove("active");
+    row.innerHTML = `<span><strong>${escapeHtml(s.name)}</strong> · ${escapeHtml(s.url)}</span>`; const del = document.createElement("button"); del.type = "button"; del.className = "del-btn"; del.textContent = "✕"; del.onclick = () => { cfg.shortcuts.splice(idx, 1); saveConfig(); renderShortcutList(); renderPills(); }; row.appendChild(del); list.appendChild(row); }); }  function setStatus(msg, mode = "idle", progress = null) { const txt = el("statusText"); const dot = el("statusDot"); txt.textContent = msg; txt.className = mode === "err" ? "err-text" : ""; dot.className = "dot" + (mode === "ok" ? " ok" : mode === "busy" ? " busy" : mode === "err" ? " err" : "");  const track = el("progressTrack"); const fill = el("progressFill"); if (progress !== null) { track.classList.add("active"); fill.style.width = progress + "\%"; } else { track.classList.remove("active"); } }  async function copyFix(code, label) { try { await navigator.clipboard.writeText(code); setStatus(`Copied ${label} bookmarklet — add as bookmark URL`, "ok");
+  } catch {
+    setStatus("Clipboard blocked — copy from README.md", "err");
   }
 }
+
+el("copyTouchLightBtn").onclick = () => copyFix(TOUCH_LIGHT_BOOKMARKLET, "Touch Left Only");
+el("copyTouchStrictBtn").onclick = () => copyFix(TOUCH_STRICT_BOOKMARKLET, "Strict Touch Fix");
+el("copyGameLockBtn").onclick = () => copyFix(GAME_LOCK_BOOKMARKLET, "Game + Alt+Tab Lock");
 
 // Token storage (sessionStorage by default; localStorage only if user opts in)
 const tokenEl = el("token");
@@ -624,8 +598,7 @@ async function listCodespaces(quiet = false) {
       saveConfig();
     }
 
-    el("csCount").textContent = `${list.length} found`;
-    if (!quiet) setStatus(`Loaded ${list.length} Codespace(s).`, "ok");
+    el("csCount").textContent = `${list.length} found`; if (!quiet) setStatus(`Loaded ${list.length} Codespace(s).`, "ok");
   } catch (e) {
     if (!quiet) setStatus(e.message, "err");
   }
@@ -666,29 +639,7 @@ async function launch() {
   }
 
   const port = Number(cfg.port) || 3001;
-  const api = `https://api.github.com/user/codespaces/${encodeURIComponent(csName)}`;
-  const targetUrl = `https://${csName}-${port}.app.github.dev`;
-
-  el("goBtn").disabled = true;
-  el("stopBtn").disabled = true;
-  try {
-    setStatus("Checking Codespace state…", "busy", 20);
-    let state = await getState(api, token);
-    let wokeUp = false;
-
-    if (state !== "Available") {
-      wokeUp = true;
-      setStatus("Waking up Codespace…", "busy", 40);
-      const r = await fetch(api + "/start", { method: "POST", headers: ghHeaders(token) });
-      if (!r.ok) throw new Error("Start failed: HTTP " + r.status);
-    }
-
-    const deadline = Date.now() + 10 * 60 * 1000;
-    let pct = 50;
-    while (state !== "Available") {
-      if (Date.now() > deadline) throw new Error("Timed out (last state: " + state + ")");
-      pct = Math.min(92, pct + 5);
-      setStatus(`State: ${state} — booting container…`, "busy", pct);
+  const api = `https://api.github.com/user/codespaces/${encodeURIComponent(csName)}`; const targetUrl = `https://${csName}-${port}.app.github.dev`;  el("goBtn").disabled = true; el("stopBtn").disabled = true; try { setStatus("Checking Codespace state…", "busy", 20); let state = await getState(api, token); let wokeUp = false;  if (state !== "Available") { wokeUp = true; setStatus("Waking up Codespace…", "busy", 40); const r = await fetch(api + "/start", { method: "POST", headers: ghHeaders(token) }); if (!r.ok) throw new Error("Start failed: HTTP " + r.status); }  const deadline = Date.now() + 10 * 60 * 1000; let pct = 50; while (state !== "Available") { if (Date.now() > deadline) throw new Error("Timed out (last state: " + state + ")"); pct = Math.min(92, pct + 5); setStatus(`State: ${state} — booting container…`, "busy", pct);
       await sleep(1500);
       state = await getState(api, token);
     }
@@ -706,37 +657,8 @@ async function launch() {
         countdownTimer = null;
         window.location.href = targetUrl;
       } else {
-        setStatus(`Available — opening in ${waitSec}s…`, "ok", 100);
-      }
-    }, 1000);
-  } catch (e) {
-    setStatus(e.message, "err", null);
-  } finally {
-    el("goBtn").disabled = false;
-    el("stopBtn").disabled = false;
-  }
-}
-
-async function stopCodespace() {
-  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-  const token = tokenEl.value.trim();
-  const csName = getSelectedCodespace();
-  if (!token || !csName) {
-    setStatus("Enter token and select a Codespace to stop.", "err");
-    return;
-  }
-  storeToken(token);
-  el("stopBtn").disabled = true;
-  el("goBtn").disabled = true;
-  try {
-    setStatus(`Stopping ${csName}…`, "busy", 50);
-    const r = await fetch(`https://api.github.com/user/codespaces/${encodeURIComponent(csName)}/stop`, {
-      method: "POST",
-      headers: ghHeaders(token)
-    });
-    if (!r.ok) throw new Error("Stop failed: HTTP " + r.status);
-    el("openNowLink").classList.remove("show");
-    setStatus(`${csName} stopped.`, "ok", null);
+        setStatus(`Available — opening in ${waitSec}s…`, "ok", 100); } }, 1000); } catch (e) { setStatus(e.message, "err", null); } finally { el("goBtn").disabled = false; el("stopBtn").disabled = false; } }  async function stopCodespace() { if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; } const token = tokenEl.value.trim(); const csName = getSelectedCodespace(); if (!token \vert{}\vert{} !csName) { setStatus("Enter token and select a Codespace to stop.", "err"); return; } storeToken(token); el("stopBtn").disabled = true; el("goBtn").disabled = true; try { setStatus(`Stopping ${csName}…`, "busy", 50);
+    const r = await fetch(`https://api.github.com/user/codespaces/${encodeURIComponent(csName)}/stop`, { method: "POST", headers: ghHeaders(token) }); if (!r.ok) throw new Error("Stop failed: HTTP " + r.status); el("openNowLink").classList.remove("show"); setStatus(`${csName} stopped.`, "ok", null);
     listCodespaces(true);
   } catch (e) {
     setStatus(e.message, "err", null);
