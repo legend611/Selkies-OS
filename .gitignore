@@ -1,0 +1,5 @@
+.selkies-profile/
+.chrome-profile/
+.env
+*.local
+.DS_Store
