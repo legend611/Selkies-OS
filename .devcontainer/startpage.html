@@ -35,7 +35,7 @@
   }
   .wrap {
     width: 100%;
-    max-width: 700px;
+    max-width: 720px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -201,7 +201,7 @@
     color: var(--text);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .tips-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .tips-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
   #copyMsg { font-size: 11.5px; color: var(--accent-3); }
 </style>
 </head>
@@ -229,22 +229,23 @@
 
     <div class="tips-card">
       <div>
-        <strong>Gaming &amp; Alt+Tab Lock:</strong>
-        Press <kbd>Ctrl+Shift+X</kbd> for <strong>Gaming Mode</strong> (fullscreen + pointer &amp; keyboard lock).
-        Press <kbd>Esc</kbd> <strong>3 times</strong> to unlock.
-        <kbd>Ctrl+Shift+M</kbd> opens the Selkies menu (toggle <strong>Turbo</strong> for FPS/60fps video, or open <strong>Apps</strong> to install &amp; launch apps).
-        <kbd>Ctrl+Shift+F</kbd> toggles fullscreen.
+        <strong>Gaming, Mouse Lock &amp; Alt+Tab Lock:</strong>
+        Press <kbd>Ctrl+Shift+X</kbd> for <strong>Gaming Mode</strong> (fullscreen + raw pointer lock + keyboard lock; hold <kbd>Esc</kbd> 2s or press <kbd>Esc</kbd> 3× if session shortcuts are forwarded).
+        Press <kbd>Ctrl+Shift+Left Click</kbd> for windowed cursor lock.
+        <kbd>Ctrl+Shift+M</kbd> opens the menu (<strong>Turbo</strong> mode &amp; <strong>Apps</strong>).
       </div>
       <div>
         <strong>Direct Copy/Paste:</strong>
-        In your local Chrome/Edge/Brave, click the icon left of the address bar → <strong>Site settings</strong> → set <strong>Clipboard</strong> to <strong>Allow</strong>, then paste directly with <kbd>Ctrl+V</kbd>.
+        In your local Chrome/Edge/Brave, click the icon left of the address bar → <strong>Site settings</strong> → set <strong>Clipboard</strong> to <strong>Allow</strong>, then paste with <kbd>Ctrl+V</kbd>.
       </div>
       <div>
-        <strong>Apps in Same Interface:</strong>
-        Install apps from the Selkies sidebar <strong>Apps</strong> tab (persists across rebuilds) and launch them from the bottom panel start menu.
+        <strong>Touchscreen Fix (Left-Click Only):</strong>
+        On Windows, also turn off <strong>Control Panel → Pen and Touch → Press and hold (Right-click)</strong>. Then save one of the bookmarklets below in your <em>local</em> browser and click it on the Selkies tab:
       </div>
       <div class="tips-actions">
-        <button class="mini-btn" id="copyLockBtn" type="button">Copy Fallback Alt+Tab Lock Bookmarklet</button>
+        <button class="mini-btn" id="copyTouchLightBtn" type="button">Copy Touch Left Only</button>
+        <button class="mini-btn" id="copyTouchStrictBtn" type="button">Copy Strict Touch Fix</button>
+        <button class="mini-btn" id="copyGameLockBtn" type="button">Copy Game + Alt+Tab Lock</button>
         <span id="copyMsg"></span>
       </div>
     </div>
@@ -259,8 +260,13 @@ const DEFAULT_TILES = [
   { name: "Poki", tag: "Games", url: "https://poki.com" },
   { name: "CrazyGames", tag: "Arcade", url: "https://www.crazygames.com" }
 ];
-const TILES_KEY = "selkies_proxy_tiles_v2";
-const LOCK_BOOKMARKLET = `javascript:(async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen()}if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock();console.log("Keyboard Lock active")}else{alert("Requires Chrome, Edge, or Brave over HTTPS.")}}catch(e){alert("Lock failed: "+e.message)}})();`;
+const TILES_KEY = "selkies_proxy_tiles_v3";
+
+const TOUCH_LIGHT_BOOKMARKLET = `javascript:(()=>{if(window.__spTouchFix){alert("Touch fix already active");return}window.__spTouchFix=true;let lastTouch=0;const onC=e=>e.target&&e.target.closest&&e.target.closest("canvas");const kill=e=>{e.preventDefault();e.stopImmediatePropagation()};document.addEventListener("touchstart",()=>{lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("contextmenu",e=>{if(onC(e)&&Date.now()-lastTouch<2000)kill(e)},{capture:true});const killRight=e=>{if(!onC(e))return;const isTouch=e.pointerType==="touch"||Date.now()-lastTouch<2000;if(isTouch&&(e.button===2||e.which===3||e.type==="auxclick"))kill(e)};["pointerdown","pointerup","mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,killRight,{capture:true}));alert("Touch right-click guard active on the stream!")})();`;
+
+const TOUCH_STRICT_BOOKMARKLET = `javascript:(()=>{if(window.__spStrictTouch){alert("Strict touch fix already active");return}window.__spStrictTouch=true;let activeId=null,target=null,lastX=0,lastY=0,lastTouch=0;const onC=e=>e.target&&e.target.closest&&e.target.closest("canvas");const kill=e=>{e.preventDefault();e.stopImmediatePropagation()};const emit=(el,type,x,y,btn,btns)=>{if(!el)return;el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,button:btn,buttons:btns,pointerId:1,pointerType:"mouse",isPrimary:true}))};const drop=()=>{if(activeId!==null){emit(target,"pointerup",lastX,lastY,0,0);activeId=null;target=null}};document.addEventListener("pointerdown",e=>{if(!e.isTrusted||e.pointerType!=="touch"||!onC(e))return;lastTouch=Date.now();if(e.button===2){kill(e);return}if(e.isPrimary&&activeId===null){activeId=e.pointerId;target=e.target;lastX=e.clientX;lastY=e.clientY;kill(e);emit(target,"pointerdown",lastX,lastY,0,1)}},{capture:true,passive:false});document.addEventListener("pointermove",e=>{if(!e.isTrusted||e.pointerType!=="touch"||e.pointerId!==activeId)return;lastTouch=Date.now();lastX=e.clientX;lastY=e.clientY;kill(e);emit(target,"pointermove",lastX,lastY,-1,1)},{capture:true,passive:false});const endP=e=>{if(!e.isTrusted||e.pointerType!=="touch"||e.pointerId!==activeId)return;lastTouch=Date.now();lastX=e.clientX;lastY=e.clientY;kill(e);const t=target;activeId=null;target=null;emit(t,"pointerup",lastX,lastY,0,0)};document.addEventListener("pointerup",endP,{capture:true,passive:false});document.addEventListener("pointercancel",endP,{capture:true,passive:false});document.addEventListener("touchstart",e=>{if(!onC(e))return;lastTouch=Date.now();if(e.touches.length===1)kill(e);else drop()},{capture:true,passive:false});document.addEventListener("touchmove",e=>{if(onC(e)&&e.touches.length===1)kill(e)},{capture:true,passive:false});const endT=e=>{if(onC(e)&&e.touches.length===0)kill(e)};document.addEventListener("touchend",endT,{capture:true,passive:false});document.addEventListener("touchcancel",endT,{capture:true,passive:false});document.addEventListener("contextmenu",e=>{if(onC(e)&&Date.now()-lastTouch<2000)kill(e)},{capture:true});["mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,e=>{if(onC(e)&&Date.now()-lastTouch<2000&&(e.button===2||e.which===3||e.type==="auxclick"))kill(e)},{capture:true}));alert("Strict touch fix active: left-click only!")})();`;
+
+const GAME_LOCK_BOOKMARKLET = `javascript:(async()=>{const c=document.querySelector("canvas");if(!c){alert("No stream canvas found.");return}const lock=async()=>{try{await c.requestPointerLock({unadjustedMovement:true})}catch{try{await c.requestPointerLock()}catch(e){alert("Pointer lock blocked: "+e.message)}}};if(!document.fullscreenElement){try{await document.documentElement.requestFullscreen()}catch{}}if(navigator.keyboard&&navigator.keyboard.lock){try{await navigator.keyboard.lock()}catch{}}await lock();c.addEventListener("click",()=>{if(!document.pointerLockElement)lock()},{once:true})})();`;
 
 function loadTiles() {
   try {
@@ -335,6 +341,16 @@ function renderTiles() {
   wrap.appendChild(add);
 }
 
+async function copyBookmarklet(code, label) {
+  const msg = document.getElementById("copyMsg");
+  try {
+    await navigator.clipboard.writeText(code);
+    msg.textContent = `Copied ${label}! Save it as a bookmark URL in your local browser.`;
+  } catch {
+    msg.textContent = "Clipboard blocked — copy manually from README.md.";
+  }
+}
+
 document.getElementById("saveTileBtn").onclick = () => {
   const name = document.getElementById("newName").value.trim();
   const tag = document.getElementById("newTag").value.trim() || "Site";
@@ -352,15 +368,9 @@ document.getElementById("cancelTileBtn").onclick = () => {
   document.getElementById("addRow").classList.remove("open");
 };
 
-document.getElementById("copyLockBtn").onclick = async () => {
-  const msg = document.getElementById("copyMsg");
-  try {
-    await navigator.clipboard.writeText(LOCK_BOOKMARKLET);
-    msg.textContent = "Copied! Save it as a bookmark URL in your local Chrome/Edge/Brave.";
-  } catch {
-    msg.textContent = "Clipboard blocked — copy manually from README.md.";
-  }
-};
+document.getElementById("copyTouchLightBtn").onclick = () => copyBookmarklet(TOUCH_LIGHT_BOOKMARKLET, "Touch Left Only");
+document.getElementById("copyTouchStrictBtn").onclick = () => copyBookmarklet(TOUCH_STRICT_BOOKMARKLET, "Strict Touch Fix");
+document.getElementById("copyGameLockBtn").onclick = () => copyBookmarklet(GAME_LOCK_BOOKMARKLET, "Game + Alt+Tab Lock");
 
 document.getElementById("searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
