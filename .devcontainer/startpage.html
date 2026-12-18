@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selkies Proxy — New Tab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="selkies-proxy-logo.png">
+<style>
+  :root {
+    --bg: #070a12;
+    --surface: rgba(15, 21, 35, 0.8);
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00e5ff;
+    --accent-2: #a855f7;
+    --accent-3: #10f5a8;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(0, 229, 255, 0.12), transparent 40%),
+      radial-gradient(circle at 80% 85%, rgba(168, 85, 247, 0.14), transparent 42%),
+      var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    box-shadow: 0 0 36px rgba(0, 229, 255, 0.25);
+  }
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    background: linear-gradient(135deg, #ffffff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .search-form {
+    width: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    padding: 15px 116px 15px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .search-btn {
+    position: absolute;
+    right: 6px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #060911;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .search-btn:hover { filter: brightness(1.08); }
+  .tiles {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+  .tile-wrap { position: relative; }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    cursor: pointer;
+    height: 100%;
+    text-align: center;
+  }
+  .tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: rgba(0, 229, 255, 0.08);
+  }
+  .tile small { font-size: 11px; font-weight: 400; color: var(--muted); }
+  .tile-del {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    background: rgba(7, 10, 18, 0.85);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: 10px;
+    padding: 1px 5px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .tile-wrap:hover .tile-del { opacity: 1; }
+  .tile-del:hover { color: var(--danger); border-color: var(--danger); }
+  .add-row {
+    width: 100%;
+    display: none;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .add-row.open { display: flex; flex-wrap: wrap; }
+  .add-row input {
+    flex: 1 1 140px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #070a12;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .mini-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--accent); background: rgba(0, 229, 255, 0.1); }
+  .tips-card {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tips-card strong { color: var(--text); }
+  kbd {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: 11px;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .tips-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  #copyMsg { font-size: 11.5px; color: var(--accent-3); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <img class="logo" src="selkies-proxy-logo.png" alt="Selkies Proxy Logo" onerror="this.style.display='none'">
+      <h1>Selkies Proxy</h1>
+    </div>
+
+    <form class="search-form" id="searchForm">
+      <input class="search-input" id="q" type="text" placeholder="Search, enter URL, or use yt / gh / r prefixes..." autofocus autocomplete="off">
+      <button class="search-btn" type="submit">Go</button>
+    </form>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="add-row" id="addRow">
+      <input id="newName" type="text" placeholder="Name (e.g. Twitch)">
+      <input id="newTag" type="text" placeholder="Tag (e.g. Stream)">
+      <input id="newUrl" type="text" placeholder="https://...">
+      <button class="mini-btn" id="saveTileBtn" type="button">Add</button>
+      <button class="mini-btn" id="cancelTileBtn" type="button">Cancel</button>
+    </div>
+
+    <div class="tips-card">
+      <div>
+        <strong>Gaming &amp; Alt+Tab Lock:</strong>
+        Press <kbd>Ctrl+Shift+X</kbd> for <strong>Gaming Mode</strong> (fullscreen + pointer &amp; keyboard lock).
+        Press <kbd>Esc</kbd> <strong>3 times</strong> to unlock.
+        <kbd>Ctrl+Shift+M</kbd> opens the Selkies menu (toggle <strong>Turbo</strong> for FPS/60fps video, or open <strong>Apps</strong> to install &amp; launch apps).
+        <kbd>Ctrl+Shift+F</kbd> toggles fullscreen.
+      </div>
+      <div>
+        <strong>Direct Copy/Paste:</strong>
+        In your local Chrome/Edge/Brave, click the icon left of the address bar → <strong>Site settings</strong> → set <strong>Clipboard</strong> to <strong>Allow</strong>, then paste directly with <kbd>Ctrl+V</kbd>.
+      </div>
+      <div>
+        <strong>Apps in Same Interface:</strong>
+        Install apps from the Selkies sidebar <strong>Apps</strong> tab (persists across rebuilds) and launch them from the bottom panel start menu.
+      </div>
+      <div class="tips-actions">
+        <button class="mini-btn" id="copyLockBtn" type="button">Copy Fallback Alt+Tab Lock Bookmarklet</button>
+        <span id="copyMsg"></span>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_TILES = [
+  { name: "Google", tag: "Search", url: "https://www.google.com" },
+  { name: "YouTube", tag: "Video", url: "https://www.youtube.com" },
+  { name: "Shell Shockers", tag: "FPS WebGL", url: "https://shellshock.io" },
+  { name: "GeForce NOW", tag: "Cloud Gaming", url: "https://play.geforcenow.com" },
+  { name: "Poki", tag: "Games", url: "https://poki.com" },
+  { name: "CrazyGames", tag: "Arcade", url: "https://www.crazygames.com" }
+];
+const TILES_KEY = "selkies_proxy_tiles_v2";
+const LOCK_BOOKMARKLET = `javascript:(async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen()}if(navigator.keyboard&&navigator.keyboard.lock){await navigator.keyboard.lock();console.log("Keyboard Lock active")}else{alert("Requires Chrome, Edge, or Brave over HTTPS.")}}catch(e){alert("Lock failed: "+e.message)}})();`;
+
+function loadTiles() {
+  try {
+    const raw = localStorage.getItem(TILES_KEY);
+    if (!raw) return DEFAULT_TILES.slice();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_TILES.slice();
+  } catch {
+    return DEFAULT_TILES.slice();
+  }
+}
+
+let tiles = loadTiles();
+function saveTiles() {
+  localStorage.setItem(TILES_KEY, JSON.stringify(tiles));
+  renderTiles();
+}
+
+function safeUrl(input) {
+  let u = String(input || "").trim();
+  if (!u) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^https?:\/\//i.test(u)) return null;
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  try {
+    const parsed = new URL(u);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderTiles() {
+  const wrap = document.getElementById("tiles");
+  wrap.innerHTML = "";
+
+  tiles.forEach((t, idx) => {
+    const holder = document.createElement("div");
+    holder.className = "tile-wrap";
+
+    const a = document.createElement("a");
+    a.className = "tile";
+    a.href = safeUrl(t.url) || "https://www.google.com";
+    const span = document.createElement("span");
+    span.textContent = t.name;
+    const small = document.createElement("small");
+    small.textContent = t.tag || "Site";
+    a.append(span, small);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "tile-del";
+    del.title = "Remove";
+    del.textContent = "✕";
+    del.onclick = (e) => {
+      e.preventDefault();
+      tiles.splice(idx, 1);
+      saveTiles();
+    };
+
+    holder.append(a, del);
+    wrap.appendChild(holder);
+  });
+
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "tile";
+  add.innerHTML = `<span>+ Add Site</span><small>Custom</small>`;
+  add.onclick = () => {
+    document.getElementById("addRow").classList.toggle("open");
+    document.getElementById("newName").focus();
+  };
+  wrap.appendChild(add);
+}
+
+document.getElementById("saveTileBtn").onclick = () => {
+  const name = document.getElementById("newName").value.trim();
+  const tag = document.getElementById("newTag").value.trim() || "Site";
+  const url = safeUrl(document.getElementById("newUrl").value);
+  if (!name || !url) return;
+  tiles.push({ name, tag, url });
+  document.getElementById("newName").value = "";
+  document.getElementById("newTag").value = "";
+  document.getElementById("newUrl").value = "";
+  document.getElementById("addRow").classList.remove("open");
+  saveTiles();
+};
+
+document.getElementById("cancelTileBtn").onclick = () => {
+  document.getElementById("addRow").classList.remove("open");
+};
+
+document.getElementById("copyLockBtn").onclick = async () => {
+  const msg = document.getElementById("copyMsg");
+  try {
+    await navigator.clipboard.writeText(LOCK_BOOKMARKLET);
+    msg.textContent = "Copied! Save it as a bookmark URL in your local Chrome/Edge/Brave.";
+  } catch {
+    msg.textContent = "Clipboard blocked — copy manually from README.md.";
+  }
+};
+
+document.getElementById("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const raw = document.getElementById("q").value.trim();
+  if (!raw) return;
+
+  const bangs = {
+    "yt ": "https://www.youtube.com/results?search_query=",
+    "gh ": "https://github.com/search?q=",
+    "r ": "https://www.reddit.com/search/?q="
+  };
+  for (const [prefix, target] of Object.entries(bangs)) {
+    if (raw.toLowerCase().startsWith(prefix)) {
+      window.location.href = target + encodeURIComponent(raw.slice(prefix.length));
+      return;
+    }
+  }
+
+  const hasSpace = /\s/.test(raw);
+  const hasScheme = /^https?:\/\//i.test(raw);
+  const looksLikeHost = /^(localhost|\d{1,3}(\.\d{1,3}){3}|([a-z0-9-]+\.)+[a-z]{2,})(:\d{1,5})?([/?#].*)?$/i.test(raw);
+
+  if (!hasSpace && (hasScheme || looksLikeHost)) {
+    const defaultProto = /^(localhost|\d{1,3}(\.\d{1,3}){3})([:/?#]|$)/i.test(raw) ? "http://" : "https://";
+    window.location.href = hasScheme ? raw : defaultProto + raw;
+  } else {
+    window.location.href = "https://www.google.com/search?q=" + encodeURIComponent(raw);
+  }
+});
+
+renderTiles();
+</script>
+</body>
+</html>
