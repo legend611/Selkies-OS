@@ -13,11 +13,11 @@
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   "secrets": {
-    "SELKIES_PASSWORD": {
-      "description": "Optional password to enable HTTP Basic Auth on Selkies Proxy."
+    "SELKIES_PASS_HASH": {
+      "description": "Optional 64-character SHA-256 hash of your passcode (overrides PASS_HASH in gate.py)."
     },
-    "SELKIES_USER": {
-      "description": "Optional username for HTTP Basic Auth (defaults to admin)."
+    "SELKIES_PASSWORD": {
+      "description": "Optional plaintext passcode secret (hashed in memory at startup; overrides PASS_HASH in gate.py)."
     },
     "CLOUDFLARE_TURN_TOKEN_ID": {
       "description": "Optional Cloudflare TURN Token ID for low-latency WebRTC."
