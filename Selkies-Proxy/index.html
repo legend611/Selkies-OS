@@ -272,10 +272,9 @@
       </div>
 
       <div class="tips">
-        <strong>Controls inside Selkies Proxy:</strong> Press <strong>Ctrl+Shift+X</strong> for <strong>Gaming Mode</strong>
-        (fullscreen + pointer &amp; keyboard lock; hold <strong>Esc</strong> 2s to exit),
-        <strong>Ctrl+Shift+Left Click</strong> for windowed mouse lock, and <strong>Ctrl+Shift+M</strong>
-        to open the menu (toggle <strong>Turbo Mode</strong> or install/launch apps under <strong>Apps</strong>).
+        <strong>Inside Selkies Proxy:</strong> Port 3001 prompts for your <code>SELKIES_PASSWORD</code> passcode before loading (visit <code>/__sp_lock</code> anytime to re-lock).
+        Press <strong>Ctrl+Shift+X</strong> for <strong>Gaming Mode</strong> (hold <strong>Esc</strong> 2s to exit),
+        <strong>Ctrl+Shift+Left Click</strong> for windowed mouse lock, and <strong>Ctrl+Shift+M</strong> for <strong>Turbo Mode</strong> &amp; <strong>Apps</strong>.
       </div>
     </section>
   </main>
@@ -447,7 +446,27 @@ function renderThemes() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "theme-chip" + (cfg.theme === key ? " active" : "");
-    b.innerHTML = `<span class="swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent2})"></span><span>${t.name}</span>`; b.onclick = () => { cfg.theme = key; cfg.accent = t.accent; el("cfgAccent").value = t.accent; saveConfig(); applyThemeAndText(); renderThemes(); }; grid.appendChild(b); }); }  function renderPills() { const wrap = el("quickPills"); wrap.innerHTML = ""; cfg.shortcuts.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="badge">Copy</span>`;
+    b.innerHTML = `<span class="swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent2})"></span><span>${t.name}</span>`;
+    b.onclick = () => {
+      cfg.theme = key;
+      cfg.accent = t.accent;
+      el("cfgAccent").value = t.accent;
+      saveConfig();
+      applyThemeAndText();
+      renderThemes();
+    };
+    grid.appendChild(b);
+  });
+}
+
+function renderPills() {
+  const wrap = el("quickPills");
+  wrap.innerHTML = "";
+  cfg.shortcuts.forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="badge">Copy</span>`;
     b.onclick = async () => {
       try {
         await navigator.clipboard.writeText(s.url);
@@ -466,7 +485,43 @@ function renderShortcutList() {
   cfg.shortcuts.forEach((s, idx) => {
     const row = document.createElement("div");
     row.className = "shortcut-item";
-    row.innerHTML = `<span><strong>${escapeHtml(s.name)}</strong> · ${escapeHtml(s.url)}</span>`; const del = document.createElement("button"); del.type = "button"; del.className = "del-btn"; del.textContent = "✕"; del.onclick = () => { cfg.shortcuts.splice(idx, 1); saveConfig(); renderShortcutList(); renderPills(); }; row.appendChild(del); list.appendChild(row); }); }  function setStatus(msg, mode = "idle", progress = null) { const txt = el("statusText"); const dot = el("statusDot"); txt.textContent = msg; txt.className = mode === "err" ? "err-text" : ""; dot.className = "dot" + (mode === "ok" ? " ok" : mode === "busy" ? " busy" : mode === "err" ? " err" : "");  const track = el("progressTrack"); const fill = el("progressFill"); if (progress !== null) { track.classList.add("active"); fill.style.width = progress + "\%"; } else { track.classList.remove("active"); } }  async function copyFix(code, label) { try { await navigator.clipboard.writeText(code); setStatus(`Copied ${label} bookmarklet — add as bookmark URL`, "ok");
+    row.innerHTML = `<span><strong>${escapeHtml(s.name)}</strong> · ${escapeHtml(s.url)}</span>`;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "✕";
+    del.onclick = () => {
+      cfg.shortcuts.splice(idx, 1);
+      saveConfig();
+      renderShortcutList();
+      renderPills();
+    };
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function setStatus(msg, mode = "idle", progress = null) {
+  const txt = el("statusText");
+  const dot = el("statusDot");
+  txt.textContent = msg;
+  txt.className = mode === "err" ? "err-text" : "";
+  dot.className = "dot" + (mode === "ok" ? " ok" : mode === "busy" ? " busy" : mode === "err" ? " err" : "");
+
+  const track = el("progressTrack");
+  const fill = el("progressFill");
+  if (progress !== null) {
+    track.classList.add("active");
+    fill.style.width = progress + "%";
+  } else {
+    track.classList.remove("active");
+  }
+}
+
+async function copyFix(code, label) {
+  try {
+    await navigator.clipboard.writeText(code);
+    setStatus(`Copied ${label} bookmarklet — add as bookmark URL`, "ok");
   } catch {
     setStatus("Clipboard blocked — copy from README.md", "err");
   }
@@ -476,7 +531,6 @@ el("copyTouchLightBtn").onclick = () => copyFix(TOUCH_LIGHT_BOOKMARKLET, "Touch 
 el("copyTouchStrictBtn").onclick = () => copyFix(TOUCH_STRICT_BOOKMARKLET, "Strict Touch Fix");
 el("copyGameLockBtn").onclick = () => copyFix(GAME_LOCK_BOOKMARKLET, "Game + Alt+Tab Lock");
 
-// Token storage (sessionStorage by default; localStorage only if user opts in)
 const tokenEl = el("token");
 function getSavedToken() {
   return (cfg.rememberToken ? localStorage.getItem("selkies_gh_pat") : null) || sessionStorage.getItem("selkies_gh_pat") || "";
@@ -494,7 +548,6 @@ el("toggleVis").onclick = () => {
   el("toggleVis").textContent = isPass ? "Hide" : "Show";
 };
 
-// Drawer events (split from input rewriting to prevent cursor jumping)
 function setDrawer(open) {
   if (open) syncDrawerInputs();
   el("drawer").classList.toggle("open", open);
@@ -540,7 +593,6 @@ el("resetBtn").onclick = () => {
   renderPills();
 };
 
-// GitHub Codespaces API
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function ghHeaders(token) {
   return {
@@ -598,7 +650,8 @@ async function listCodespaces(quiet = false) {
       saveConfig();
     }
 
-    el("csCount").textContent = `${list.length} found`; if (!quiet) setStatus(`Loaded ${list.length} Codespace(s).`, "ok");
+    el("csCount").textContent = `${list.length} found`;
+    if (!quiet) setStatus(`Loaded ${list.length} Codespace(s).`, "ok");
   } catch (e) {
     if (!quiet) setStatus(e.message, "err");
   }
@@ -639,7 +692,29 @@ async function launch() {
   }
 
   const port = Number(cfg.port) || 3001;
-  const api = `https://api.github.com/user/codespaces/${encodeURIComponent(csName)}`; const targetUrl = `https://${csName}-${port}.app.github.dev`;  el("goBtn").disabled = true; el("stopBtn").disabled = true; try { setStatus("Checking Codespace state…", "busy", 20); let state = await getState(api, token); let wokeUp = false;  if (state !== "Available") { wokeUp = true; setStatus("Waking up Codespace…", "busy", 40); const r = await fetch(api + "/start", { method: "POST", headers: ghHeaders(token) }); if (!r.ok) throw new Error("Start failed: HTTP " + r.status); }  const deadline = Date.now() + 10 * 60 * 1000; let pct = 50; while (state !== "Available") { if (Date.now() > deadline) throw new Error("Timed out (last state: " + state + ")"); pct = Math.min(92, pct + 5); setStatus(`State: ${state} — booting container…`, "busy", pct);
+  const api = `https://api.github.com/user/codespaces/${encodeURIComponent(csName)}`;
+  const targetUrl = `https://${csName}-${port}.app.github.dev`;
+
+  el("goBtn").disabled = true;
+  el("stopBtn").disabled = true;
+  try {
+    setStatus("Checking Codespace state…", "busy", 20);
+    let state = await getState(api, token);
+    let wokeUp = false;
+
+    if (state !== "Available") {
+      wokeUp = true;
+      setStatus("Waking up Codespace…", "busy", 40);
+      const r = await fetch(api + "/start", { method: "POST", headers: ghHeaders(token) });
+      if (!r.ok) throw new Error("Start failed: HTTP " + r.status);
+    }
+
+    const deadline = Date.now() + 10 * 60 * 1000;
+    let pct = 50;
+    while (state !== "Available") {
+      if (Date.now() > deadline) throw new Error("Timed out (last state: " + state + ")");
+      pct = Math.min(92, pct + 5);
+      setStatus(`State: ${state} — booting container…`, "busy", pct);
       await sleep(1500);
       state = await getState(api, token);
     }
@@ -657,8 +732,37 @@ async function launch() {
         countdownTimer = null;
         window.location.href = targetUrl;
       } else {
-        setStatus(`Available — opening in ${waitSec}s…`, "ok", 100); } }, 1000); } catch (e) { setStatus(e.message, "err", null); } finally { el("goBtn").disabled = false; el("stopBtn").disabled = false; } }  async function stopCodespace() { if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; } const token = tokenEl.value.trim(); const csName = getSelectedCodespace(); if (!token \vert{}\vert{} !csName) { setStatus("Enter token and select a Codespace to stop.", "err"); return; } storeToken(token); el("stopBtn").disabled = true; el("goBtn").disabled = true; try { setStatus(`Stopping ${csName}…`, "busy", 50);
-    const r = await fetch(`https://api.github.com/user/codespaces/${encodeURIComponent(csName)}/stop`, { method: "POST", headers: ghHeaders(token) }); if (!r.ok) throw new Error("Stop failed: HTTP " + r.status); el("openNowLink").classList.remove("show"); setStatus(`${csName} stopped.`, "ok", null);
+        setStatus(`Available — opening in ${waitSec}s…`, "ok", 100);
+      }
+    }, 1000);
+  } catch (e) {
+    setStatus(e.message, "err", null);
+  } finally {
+    el("goBtn").disabled = false;
+    el("stopBtn").disabled = false;
+  }
+}
+
+async function stopCodespace() {
+  if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+  const token = tokenEl.value.trim();
+  const csName = getSelectedCodespace();
+  if (!token || !csName) {
+    setStatus("Enter token and select a Codespace to stop.", "err");
+    return;
+  }
+  storeToken(token);
+  el("stopBtn").disabled = true;
+  el("goBtn").disabled = true;
+  try {
+    setStatus(`Stopping ${csName}…`, "busy", 50);
+    const r = await fetch(`https://api.github.com/user/codespaces/${encodeURIComponent(csName)}/stop`, {
+      method: "POST",
+      headers: ghHeaders(token)
+    });
+    if (!r.ok) throw new Error("Stop failed: HTTP " + r.status);
+    el("openNowLink").classList.remove("show");
+    setStatus(`${csName} stopped.`, "ok", null);
     listCodespaces(true);
   } catch (e) {
     setStatus(e.message, "err", null);
