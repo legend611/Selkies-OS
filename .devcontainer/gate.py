@@ -9,8 +9,8 @@ import socket
 import time
 from urllib.parse import parse_qs, urlsplit
 
-# Paste your 64-character lowercase SHA-256 hex hash here.
-# Optional GitHub Codespaces Secrets (SELKIES_PASS_HASH or SELKIES_PASSWORD) override this.
+# Paste your 64-character lowercase SHA-256 hex hash here ONLY if not using Codespaces Secrets.
+# SELKIES_PASS_HASH or SELKIES_PASSWORD Codespaces Secrets override this automatically.
 PASS_HASH = "PASTE_YOUR_SHA256_HASH_HERE"
 
 UPSTREAM_HOST = os.environ.get("UPSTREAM_HOST", "selkies-proxy")
@@ -427,7 +427,7 @@ async def _handle_auth(
     wants_json = "application/json" in headers.get("accept", "").lower()
 
     if EXPECTED_HASH is None:
-        msg = "Setup required: add your SHA-256 hash to .devcontainer/gate.py or set SELKIES_PASSWORD."
+        msg = "Setup required: set SELKIES_PASSWORD secret (or add your SHA-256 hash to .devcontainer/gate.py)."
         if wants_json:
             await _send_response(writer, 503, "Service Unavailable", json.dumps({"ok": False, "error": msg}).encode(), "application/json")
         else:
@@ -648,4 +648,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())  
+    asyncio.run(main())
