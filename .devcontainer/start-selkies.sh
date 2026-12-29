@@ -46,7 +46,7 @@ if [ -n "${SELKIES_TZ:-}" ]; then
   EXTRA_ENV+=(-e "TZ=${SELKIES_TZ}")
 fi
 
-# Optional passcode secret overrides passed ONLY to selkies-gate
+# Passcode secret overrides sent ONLY to selkies-gate
 GATE_ENV=()
 if [ -n "${SELKIES_PASS_HASH:-}" ]; then
   GATE_ENV+=(-e "SELKIES_PASS_HASH=${SELKIES_PASS_HASH}")
@@ -55,7 +55,7 @@ elif [ -n "${SELKIES_PASSWORD:-}" ]; then
   GATE_ENV+=(-e "SELKIES_PASSWORD=${SELKIES_PASSWORD}")
   echo "Lock gate: Using SELKIES_PASSWORD Codespaces secret (hashed at startup)."
 elif grep -q 'PASS_HASH = "PASTE_YOUR_SHA256_HASH_HERE"' "${GATE_SRC}"; then
-  echo "WARNING: No passcode set yet! Paste your SHA-256 hash into .devcontainer/gate.py (or set SELKIES_PASSWORD secret)."
+  echo "WARNING: No passcode set yet! Add SELKIES_PASSWORD secret (or paste SHA-256 hash into .devcontainer/gate.py)."
 else
   echo "Lock gate: Using SHA-256 hash from .devcontainer/gate.py."
 fi
