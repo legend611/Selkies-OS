@@ -8,21 +8,29 @@ ENV_FILE="${SCRIPT_DIR}/selkies-proxy.env"
 LOGO_SRC="${SCRIPT_DIR}/logo.png"
 STARTPAGE_SRC="${SCRIPT_DIR}/startpage.html"
 GATE_SRC="${SCRIPT_DIR}/gate.py"
+APP_MGR_SRC="${SCRIPT_DIR}/app-manager"
 
 if [ ! -f "${GATE_SRC}" ]; then
   echo "Error: missing ${GATE_SRC}"
   exit 1
 fi
+if [ ! -f "${APP_MGR_SRC}/app-manager.py" ] || [ ! -f "${APP_MGR_SRC}/start-desktop.sh" ]; then
+  echo "Error: missing .devcontainer/app-manager/app-manager.py or start-desktop.sh"
+  exit 1
+fi
 
-mkdir -p "${PROFILE_DIR}"
+mkdir -p "${PROFILE_DIR}/app-manager"
 
-# Sync custom branding assets into persistent /config mount
+# Sync custom branding assets and App Store scripts into persistent /config mount
 if [ -f "${LOGO_SRC}" ]; then
   cp -f "${LOGO_SRC}" "${PROFILE_DIR}/selkies-proxy-logo.png"
 fi
 if [ -f "${STARTPAGE_SRC}" ]; then
   cp -f "${STARTPAGE_SRC}" "${PROFILE_DIR}/startpage.html"
 fi
+cp -f "${APP_MGR_SRC}/app-manager.py" "${PROFILE_DIR}/app-manager/app-manager.py"
+cp -f "${APP_MGR_SRC}/start-desktop.sh" "${PROFILE_DIR}/app-manager/start-desktop.sh"
+chmod +x "${PROFILE_DIR}/app-manager/start-desktop.sh" "${PROFILE_DIR}/app-manager/app-manager.py"
 
 # Create private Docker network so Selkies can only be reached through the lock gate
 docker network inspect selkies-net >/dev/null 2>&1 || docker network create selkies-net >/dev/null
@@ -98,16 +106,26 @@ docker run -d \
 
 # Wait until both the gate and upstream Selkies are ready
 echo -n "Waiting for Selkies Proxy lock gate on port 3001"
+READY=0
 for _ in $(seq 1 45); do
   HTTP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/__sp_ready 2>/dev/null || true)"
   if [ "${HTTP_CODE}" = "200" ]; then
     echo " ready!"
-    exit 0
+    READY=1
+    break
   fi
   echo -n "."
   sleep 2
 done
 
-echo ""
-echo "Timed out waiting for port 3001. Check logs with: docker logs selkies-gate && docker logs selkies-proxy"
-exit 1
+if [ "${READY}" -ne 1 ]; then
+  echo ""
+  echo "Timed out waiting for port 3001. Check logs with: docker logs selkies-gate && docker logs selkies-proxy"
+  exit 1
+fi
+
+echo "Setting up desktop icons, bottom dock, and App Store..."
+docker exec -u root selkies-proxy bash /config/app-manager/start-desktop.sh || {
+  echo "Warning: desktop setup had an issue. Check logs inside container under /tmp/app-manager.log and /tmp/plank.log"
+}
+echo "Selkies Proxy is ready!"
