@@ -229,19 +229,23 @@
 
     <div class="tips-card">
       <div>
+        <strong>Apps &amp; Bottom Dock:</strong>
+        Open <strong>App Store</strong> above (or its icon on the bottom dock / desktop) to download and run apps without code.
+        Minimize or close windows to see all downloaded icons on the desktop. Hover any bottom dock icon to see its name.
+      </div>
+      <div>
         <strong>Gaming, Mouse Lock &amp; Alt+Tab Lock:</strong>
-        Press <kbd>Ctrl+Shift+X</kbd> for <strong>Gaming Mode</strong> (fullscreen + raw pointer lock + keyboard lock; hold <kbd>Esc</kbd> 2s or press <kbd>Esc</kbd> 3× if session shortcuts are forwarded).
+        Press <kbd>Ctrl+Shift+X</kbd> for <strong>Gaming Mode</strong> (fullscreen + raw pointer lock + keyboard lock; hold <kbd>Esc</kbd> 2s to exit).
         Press <kbd>Ctrl+Shift+Left Click</kbd> for windowed cursor lock.
-        <kbd>Ctrl+Shift+M</kbd> opens the menu (<strong>Turbo</strong> mode &amp; <strong>Apps</strong>).
       </div>
       <div>
         <strong>Session Lock &amp; Direct Copy/Paste:</strong>
-        Open <kbd>/__sp_lock</kbd> on your port 3001 address to lock the session again.
+        Open <kbd>/__sp_lock</kbd> on your port 3001 address to lock again.
         In your local browser, click the icon left of the address bar → <strong>Site settings</strong> → set <strong>Clipboard</strong> to <strong>Allow</strong>, then paste with <kbd>Ctrl+V</kbd>.
       </div>
       <div>
         <strong>Touchscreen Fix (Left-Click Only):</strong>
-        On Windows, also turn off <strong>Control Panel → Pen and Touch → Press and hold (Right-click)</strong>. Then save one of the bookmarklets below in your <em>local</em> browser and click it on the Selkies tab:
+        On Windows, turn off <strong>Control Panel → Pen and Touch → Press and hold (Right-click)</strong>. Then save one bookmarklet below in your <em>local</em> browser:
       </div>
       <div class="tips-actions">
         <button class="mini-btn" id="copyTouchLightBtn" type="button">Copy Touch Left Only</button>
@@ -254,6 +258,7 @@
 
 <script>
 const DEFAULT_TILES = [
+  { name: "App Store", tag: "Download Apps", url: "http://127.0.0.1:8765" },
   { name: "Google", tag: "Search", url: "https://www.google.com" },
   { name: "YouTube", tag: "Video", url: "https://www.youtube.com" },
   { name: "Shell Shockers", tag: "FPS WebGL", url: "https://shellshock.io" },
@@ -261,7 +266,7 @@ const DEFAULT_TILES = [
   { name: "Poki", tag: "Games", url: "https://poki.com" },
   { name: "CrazyGames", tag: "Arcade", url: "https://www.crazygames.com" }
 ];
-const TILES_KEY = "selkies_proxy_tiles_v3";
+const TILES_KEY = "selkies_proxy_tiles_v4";
 
 const TOUCH_LIGHT_BOOKMARKLET = `javascript:(()=>{if(window.__spTouchFix){alert("Touch fix already active");return}window.__spTouchFix=true;let lastTouch=0;const onC=e=>e.target&&e.target.closest&&e.target.closest("canvas");const kill=e=>{e.preventDefault();e.stopImmediatePropagation()};document.addEventListener("touchstart",()=>{lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")lastTouch=Date.now()},{capture:true,passive:true});document.addEventListener("contextmenu",e=>{if(onC(e)&&Date.now()-lastTouch<2000)kill(e)},{capture:true});const killRight=e=>{if(!onC(e))return;const isTouch=e.pointerType==="touch"||Date.now()-lastTouch<2000;if(isTouch&&(e.button===2||e.which===3||e.type==="auxclick"))kill(e)};["pointerdown","pointerup","mousedown","mouseup","auxclick"].forEach(t=>document.addEventListener(t,killRight,{capture:true}));alert("Touch right-click guard active on the stream!")})();`;
 
